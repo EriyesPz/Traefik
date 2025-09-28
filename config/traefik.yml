@@ -1,0 +1,61 @@
+global:
+  checkNewVersion: true
+  sendAnonymousUsage: false
+
+log:
+  level: DEBUG
+
+api:
+  dashboard: true
+  insecure: true
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+
+metrics:
+  prometheus:
+    entryPoint: web
+    buckets: [0.1, 0.3, 0.5, 1, 2.5, 5, 10]
+
+accessLog:
+  format: json
+  filters:
+    statusCodes: ["200", "400-404", "500-503"]
+  fields:
+    names:
+      ClientUsername: drop
+
+tracing:
+  addInternals: true
+  serviceName: traefik
+  sampleRate: 1.0
+  resourceAttributes:
+    attr1: foo
+    attr2: bar
+  capturedRequestHeaders:
+    - X-CustomHeader
+    - X-OtherHeader
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: erick.reyes@graphxsource.hn
+      storage: /etc/traefik/acme.json
+      httpChallenge:
+        entryPoint: web
